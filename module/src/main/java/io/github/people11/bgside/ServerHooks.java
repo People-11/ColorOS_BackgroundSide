@@ -420,9 +420,8 @@ final class ServerHooks {
                 }
                 if (task != null && launching) {
                     Method hide = H.method(loader.loadClass("com.android.server.wm.ActivityRecord"), "setVisibility", 1);
-                    Method forAll = Reflection.getHiddenMethod(
+                    Method forAll = Reflection.getDeclaredMethod(
                             loader.loadClass("com.android.server.wm.WindowContainer"), "forAllActivities", Consumer.class);
-                    forAll.setAccessible(true);
                     forAll.invoke(task, (Consumer<Object>) r -> {
                         try {
                             if (H.<Boolean>get(r, "mVisibleRequested")) hide.invoke(r, false);
