@@ -189,19 +189,12 @@ final class ServerHooks {
                 return false;
             }, null);
 
-            // Bubble gone: dismissed, tapped (restore) or its task removed (stock removes the bubble then).
-            H.hook(fhc, "dispatchViewRemoved", null, a -> {
-                int id = H.get(a.getReference(2), "taskId");
-                Hang h = hung.get(id);
-                if (!unhang(id, "bubble removed")) return;
-                handler.post(() -> {
-                    try {
-                        if (isTaskOnDisplay(id, h.display)) moveBack(id, false);
-                    } catch (Throwable t) {
-                        Log.e(TAG, "move back of task " + id + " failed", t);
-                    }
-                });
-            });
+            // A hang lasts as long as its bubble: dismissed, tapped (restore), its task removed (stock removes the
+            // bubble then), pushed out by a third one, or all cleared. Only the last bubble's removal dispatches a
+            // view removal, so check the list after each of these changes.
+            for (String m : new String[]{"removeFloatHandleInner", "updateInfoMapForAdd", "removeAllFloatHandle"}) {
+                H.hook(fhc, m, null, a -> endHangsWithoutBubble(a.getReference(0)));
+            }
 
             // The override is per uid, so it also slows the app's activities elsewhere (Chrome's Custom Tab inside
             // another app): lift it while one of them is the top resumed activity.
@@ -215,6 +208,21 @@ final class ServerHooks {
             Log.i(TAG, "server hooks installed");
         } catch (Throwable t) {
             Log.e(TAG, "server hooks failed", t);
+        }
+    }
+
+    private static void endHangsWithoutBubble(Object fhc) throws ReflectiveOperationException {
+        for (var e : hung.entrySet()) {
+            int id = e.getKey();
+            Hang h = e.getValue();
+            if (!h.moved || (boolean) H.call(fhc, "isInFloatingList", id) || !unhang(id, "bubble gone")) continue;
+            handler.post(() -> {
+                try {
+                    if (isTaskOnDisplay(id, h.display)) moveBack(id, false);
+                } catch (Throwable t) {
+                    Log.e(TAG, "move back of task " + id + " failed", t);
+                }
+            });
         }
     }
 
