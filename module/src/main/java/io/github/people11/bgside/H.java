@@ -100,7 +100,7 @@ final class H {
     static Method method(Class<?> c, String name, int argc) {
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
             Method found = null;
-            for (Method m : Reflection.getHiddenMethods(k)) {
+            for (Method m : Reflection.getDeclaredMethods(k)) {
                 if (!m.getName().equals(name) || (argc >= 0 && m.getParameterCount() != argc)) continue;
                 if (found != null) throw new IllegalStateException("ambiguous " + k.getName() + "." + name);
                 found = m;
@@ -115,7 +115,7 @@ final class H {
 
     static Field field(Class<?> c, String name) {
         for (Class<?> k = c; k != null; k = k.getSuperclass()) {
-            for (Field f : Reflection.getHiddenFields(k)) {
+            for (Field f : Reflection.getDeclaredFields(k)) {
                 if (f.getName().equals(name)) {
                     f.setAccessible(true);
                     return f;
